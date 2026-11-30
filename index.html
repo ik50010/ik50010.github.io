@@ -474,6 +474,9 @@ function prepareStep() {
 }
 
 function doUndoRedo(dir) {
+  if (mainProof == null || !stateList || currStatePos + dir < 0 || currStatePos + dir >= stateList.length) {
+    return;
+  }
   clearSelection();
   document.body.removeChild(mainProof);
   currStatePos = currStatePos + dir;
@@ -531,9 +534,6 @@ function handleDeleteKey(event) {
 }
 
 function handleKeyDown(event) {
-  if (event.ctrlKey || event.metaKey || event.altKey) {
-    return;
-  }
   if (document.body.lastChild && document.body.lastChild.className == "modal-background") {
     return;
   }
@@ -543,6 +543,29 @@ function handleKeyDown(event) {
     if (tag == "INPUT" || tag == "TEXTAREA" || activeEl.isContentEditable || (activeEl.classList && activeEl.classList.contains("math-input"))) {
       return;
     }
+  }
+  if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey) {
+    var modKey = event.key.toLowerCase();
+    if (modKey == "z") {
+      event.preventDefault();
+      if (mainProof != null && currStatePos > 0) {
+        hideMenu();
+        doUndoRedo(-1);
+      }
+      return;
+    }
+    if (modKey == "y") {
+      event.preventDefault();
+      if (mainProof != null && stateList && currStatePos < stateList.length - 1) {
+        hideMenu();
+        doUndoRedo(1);
+      }
+      return;
+    }
+    return;
+  }
+  if (event.ctrlKey || event.metaKey || event.altKey) {
+    return;
   }
 
   if (event.key == "Backspace") {

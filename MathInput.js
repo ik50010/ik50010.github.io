@@ -56,7 +56,7 @@ function makeMathField() {
   theField.ondragenter = function() {return false};
   theField.ondragover = function() {return false};
   theField.ondrop = function() {return false};
-  theField.onpaste = function() {return false};
+  theField.onpaste = processPaste;
   theField.onkeydown = processKeyDown;
   theField.onfocus = function() {fieldFocus(this)};
   theField.onblur = function() {fieldBlur(this)};
@@ -214,22 +214,97 @@ function removeAllInput(field) {
   updateSelection(field, 0, 0);   //Shouldn't be necessary but Safari seems to need it.
 }
 
-function inputCharToSel(c, tag = "SPAN") {
+function makeMathNode(c, tag = "SPAN") {
   var n = document.createElement(tag);
   n.textContent = c;
+  return n;
+}
+
+function insertMathNodesToSel(nodes) {
+  if (nodes.length == 0) {
+    return;
+  }
   var f = mySel.theField;
   var s = mySel.start;
   var e = mySel.end;
+  var i, refNode;
   removeInput(f, s, e);
-  if (s == f.childNodes.length) {
-    f.appendChild(n);
-  } else {
-    f.insertBefore(n, f.childNodes[s]);
+  refNode = (s < f.childNodes.length) ? f.childNodes[s] : null;
+  for (i = 0; i < nodes.length; i++) {
+    f.insertBefore(nodes[i], refNode);
   }
-  updateSelection(f, s+1, s+1);
+  updateSelection(f, s + nodes.length, s + nodes.length);
   if (f.oninput != null) {
     f.oninput();
   }
+}
+
+function inputCharToSel(c, tag = "SPAN") {
+  insertMathNodesToSel([makeMathNode(c, tag)]);
+}
+
+function textToMathNodes(text) {
+  var chars = Array.from(text);
+  var nodes = [];
+  var i, c;
+  for (i = 0; i < chars.length; i++) {
+    c = chars[i];
+    if (/\s/.test(c)) {
+      continue;
+    }
+    if ((("a" <= c) && ("z" >= c)) || (("A" <= c) && ("Z" >= c))) {
+      nodes.push(makeMathNode(c, "I"));
+    } else if (("0" <= c) && ("9" >= c)) {
+      nodes.push(makeMathNode(c, "SUB"));
+    } else if (c == "\\") {
+      nodes.push(makeMathNode(symbols[diff].letter));
+    } else if (c == "\u2118") {
+      nodes.push(makeMathNode(symbols[power].letter));
+    } else if (c == "-") {
+      if (chars[i + 1] == "1") {
+        i++;
+      }
+      nodes.push(makeMathNode(symbols[inverse].letter, "SUP"));
+    } else if ((c == "\u2212") && (chars[i + 1] == "1")) {
+      i++;
+      nodes.push(makeMathNode(symbols[inverse].letter, "SUP"));
+    } else if ((c == "\u207B") && (chars[i + 1] == "\u00B9")) {
+      i++;
+      nodes.push(makeMathNode(symbols[inverse].letter, "SUP"));
+    } else {
+      nodes.push(makeMathNode(c));
+    }
+  }
+  return nodes;
+}
+
+function inputTextToField(field, text) {
+  var nodes = textToMathNodes(text);
+  if (nodes.length == 0) {
+    return;
+  }
+  setMySel();
+  if (mySel.theField != field) {
+    updateSelection(field, field.childNodes.length, field.childNodes.length);
+  }
+  insertMathNodesToSel(nodes);
+}
+
+function processPaste(event) {
+  if (!this.isContentEditable) {
+    return false;
+  }
+  event.preventDefault();
+  var text = "";
+  if (event.clipboardData) {
+    text = event.clipboardData.getData("text/plain");
+  } else if (window.clipboardData) {
+    text = window.clipboardData.getData("Text");
+  }
+  if (!text) {
+    return;
+  }
+  inputTextToField(this, text);
 }
 
 function inputChar(c, tag = "SPAN") {
