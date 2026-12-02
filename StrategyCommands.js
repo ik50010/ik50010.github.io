@@ -612,6 +612,13 @@ function doReexSub(reex) {
   cancelButton = okCancelPanel.lastChild;
   cancelButton.onclick = function(event) {finishReexSubDialog(event)};
   theDialog.appendChild(okCancelPanel);
+  makeData(theDialog).onEscape = function() {
+    if (!reex && !subMenu.classList.contains("hide")) {
+      windowClick();
+      return true;
+    }
+    return false;
+  };
   showDialog(theDialog, okButton, true);
   theDialog.parentNode.onclick = windowClick;
   if (!reex) {

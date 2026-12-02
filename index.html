@@ -534,6 +534,19 @@ function handleDeleteKey(event) {
 }
 
 function handleKeyDown(event) {
+  if ((event.key == "Escape") && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    if (document.body.lastChild && document.body.lastChild.className == "modal-background") {
+      if (handleDialogEscape(event)) {
+        event.preventDefault();
+      }
+      return;
+    }
+    if (openMenu != null) {
+      hideMenu();
+      event.preventDefault();
+    }
+    return;
+  }
   if (document.body.lastChild && document.body.lastChild.className == "modal-background") {
     return;
   }
@@ -571,14 +584,6 @@ function handleKeyDown(event) {
   if (event.key == "Backspace") {
     if ((openMenu == null) && (selectedStep != null)) {
       doDelete();
-      event.preventDefault();
-    }
-    return;
-  }
-
-  if (event.key == "Escape") {
-    if (openMenu != null) {
-      hideMenu();
       event.preventDefault();
     }
     return;
@@ -701,15 +706,56 @@ function showMessage(messageHTML, doAfter = null) {
   d.appendChild(makeButtonPanel(["OK"]));
   var OKButton = d.lastChild.firstChild;
   OKButton.onclick = function() {hideDialog(doAfter)};
-  showDialog(d, OKButton, false);
+  showDialog(d, OKButton, false, OKButton);
   OKButton.style.width = (2 * OKButton.clientWidth) + "px";
   OKButton.focus();
 }
 
+function findCancelButton(defaultButton) {
+  var panel = defaultButton ? defaultButton.parentNode : null;
+  if (!panel) {
+    return null;
+  }
+  var buttons = panel.childNodes;
+  for (var i = 0; i < buttons.length; i++) {
+    if (buttons[i].textContent == "Cancel") {
+      return buttons[i];
+    }
+  }
+  if (buttons.length == 1) {
+    return defaultButton;
+  }
+  return null;
+}
+
+function handleDialogEscape(event) {
+  var dialogBackgnd = document.body.lastChild;
+  var d = dialogBackgnd ? dialogBackgnd.firstChild : null;
+  if (!d) {
+    return false;
+  }
+  var dData = getData(d);
+  if (dData && dData.onEscape && dData.onEscape(event)) {
+    return true;
+  }
+  var closeButton = dData ? dData.closeButton : null;
+  if (closeButton && !closeButton.disabled) {
+    if (closeButton.onclick) {
+      closeButton.onclick(event);
+    } else {
+      closeButton.click();
+    }
+    return true;
+  }
+  return false;
+}
+
 // equalize means equalize widths of buttons in panel with defaultButton
-function showDialog(d, defaultButton, equalize) {
+function showDialog(d, defaultButton, equalize, cancelButton = null) {
   var context, mathFields, x, dialogBackgnd;
   var activeList = [];
+  var dData = getData(d) || makeData(d);
+  dData.closeButton = cancelButton || findCancelButton(defaultButton);
 
   function turnOff(tag) {
     var list = context.getElementsByTagName(tag);
@@ -920,6 +966,7 @@ Things I (Gemini) added:
   <li>The ability to paste expressions in typing inputs.</li>
   <li>You can use <b>ctrl z/y</b> (cmd on mac) to undo and redo.</li>
   <li>Save a proof as html or png.</li>
+  <li>Use esc to close a menu.</li>
 </ul>
 <p>
 Credits:

@@ -319,7 +319,7 @@ function processKeyDown(event) {
     return;
   }
   var theKey = event.key;
-  if (theKey == "Tab") {
+  if (theKey == "Tab" || theKey == "Escape") {
     return;
   }
   setMySel();
