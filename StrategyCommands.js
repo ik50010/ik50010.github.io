@@ -480,6 +480,26 @@ function doReexSub(reex) {
     cancelButton.disabled = false;
   }
 
+  function handleSubstitutionShortcut(event) {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.repeat || !reex) {
+      return;
+    }
+    var key = event.key.toLowerCase();
+    if (key == "r" && !renameVar.disabled) {
+      event.preventDefault();
+      event.stopPropagation();
+      renameVar.onclick(event);
+    } else if ((key == "a" || key == "d") && !applyDef.disabled) {
+      event.preventDefault();
+      event.stopPropagation();
+      doApplyDef();
+    } else if (key == "n" && !negative.disabled) {
+      event.preventDefault();
+      event.stopPropagation();
+      negative.onclick();
+    }
+  }
+
   function subformAdjustMySel() {
     subformSpec.boundVars = [];
     subformSpec.subEnd = 0;
@@ -606,6 +626,7 @@ function doReexSub(reex) {
   }
   majorEdits.style.paddingBottom = "0.66em";
   theDialog.appendChild(majorEdits);
+  theDialog.addEventListener("keydown", handleSubstitutionShortcut);
   okCancelPanel = makeButtonPanel(["OK", "Cancel"]);
   okButton = okCancelPanel.firstChild;
   okButton.onclick = function(event) {finishReexSub(event)};
