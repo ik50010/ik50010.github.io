@@ -581,6 +581,30 @@ function handleKeyDown(event) {
     return;
   }
 
+  if ((event.key == "ArrowLeft" || event.key == "ArrowUp" ||
+       event.key == "ArrowRight" || event.key == "ArrowDown") &&
+      openMenu == null && selectedStep != null && getData(selectedStep).kind != inference) {
+    var gap = selectedStep;
+    var rows = gap.querySelectorAll(".pad-left");
+    var variants = [];
+    for (var rowIndex = 0; rowIndex < rows.length; rowIndex++) {
+      var row = rows[rowIndex];
+      var rowParentData = getData(row.parentNode);
+      if (rowParentData && (rowParentData.kind == given || rowParentData.kind == goal)) {
+        variants.push(row);
+      }
+    }
+    if (variants.length > 0) {
+      var currentIndex = variants.indexOf(selection.length > 0 ? selection[0] : null);
+      var forward = event.key == "ArrowRight" || event.key == "ArrowDown";
+      var nextIndex = currentIndex == -1 ? (forward ? 0 : variants.length - 1) :
+        (currentIndex + (forward ? 1 : variants.length - 1)) % variants.length;
+      selectVariant(variants[nextIndex]);
+      event.preventDefault();
+      return;
+    }
+  }
+
   if (event.key == "Backspace") {
     if ((openMenu == null) && (selectedStep != null)) {
       doDelete();
@@ -967,6 +991,7 @@ Things I (Gemini and ChatGPT) added:
   <li>You can use <b>ctrl z/y</b> (cmd on mac) to undo and redo.</li>
   <li>Save a proof as html or png.</li>
   <li>Use esc to close a menu.</li>
+  <li>Cycle through statements with arrow keys.</li>
 </ul>
 <p>
 Credits:
@@ -974,7 +999,7 @@ Credits:
 <ul>
   <li>Gemini for doing the work for me before requesting I verify my face.</li>
   <li>ChatGPT for taking over.</li>
-  <li>Velleman for making the original software.</li>
+  <li>DJ Velleman for making the original software.</li>
   <li>Matt Mao for some of the ideas in his PD version (an issue with using an html file is that it's blocked on chromebook) (also Matt if ur reading this I might steal all the features you added they're too good sry)</li>
 </ul>
 <p>
